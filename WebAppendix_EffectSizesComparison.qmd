@@ -1,0 +1,175 @@
+---
+title: "Effect Size Inflation with PRIAD"
+format: 
+ docx:
+  df-print: kable
+  fig-width: 8.27
+editor: visual
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r include=FALSE}
+options(tidyverse.quiet = TRUE)
+library(tidyverse)
+library(metafor)
+library(glue)
+library(tidymodels)
+options(dplyr.summarise.inform = FALSE)
+experiments_long <- read_csv("WebAppendix_SimulatedExperiments.csv", show_col_types = FALSE)
+```
+
+Past research has suggested that while effect sizes obtained from individual group sequential designs will be inflated, meta-analysis of group sequential designs will converge to the same effect size as meta-analysis from Fixed N studies (Senn 2014; Schönbrodt et al. 2017).
+
+In this appendix, we reproduce this result using simulated experiments.
+
+# Setup: Simulated Experiments
+
+We simulated a population of researchers using PRIADs to study a true effect size of d = 0.3.
+
+To cover a wide range of possible outcomes, we varied:
+
+-   The level of statistical power (between .25 and .975) achieved by the sample size of the researcher.
+
+-   The type of correction of the PRIAD: Pocock vs. O'Brien-Fleming.
+
+-   The number of stages of the PRIAD: Two vs. Four.
+
+We consider all combinations of these factors, for a total of 60 levels. For each level, we ran 10,000 experiments. In each experiment, we recover the effect size observed by the researcher in their PRIAD.
+
+We contrast these effect sizes with the effect sizes that the researchers would have obtained by running a Fixed N design achieving equivalent power to that of the PRIAD. This simulation takes several hours to run on a 16-core computer, so this code will use pre-generated experiments. To re-run the experiments, use the code "Appendix_EffectSizesGeneration.R"
+
+# Result 1: Single Studies Overestimate the True Effect Size
+
+## On Average, PRIADs with Early Stops Overestimate the True Effect Size
+
+In PRIAD, early stops are conditioned on being significant (indeed, if the test is not significant at the interim analysis, the study continues). For this reason, they will overestimate the true effect size.
+
+The graph below shows the observed distribution of effect sizes from all the PRIADs that stopped early:
+
+```{r }
+#| warning: false
+experiments_early_stops <- experiments_long %>% filter(Status == "Sig. At Interim")
+experiments_early_stops %>% ggplot(aes(x = factor(power), y = d)) +
+  geom_boxplot(outlier.shape = NA) + geom_point(data = experiments_early_stops %>% group_by(power) %>% summarise(d=mean(d))) + geom_hline(yintercept=.3, linetype="dashed", color="red") + annotate(geom="label", label="True d = .3", x=3, y=.3, fill="white") + xlab("Power of Design") + ylab("Observed Cohen's d")+ theme_light()+ theme(axis.text.x = element_text(size=7)) + ylim(0, 1.5)
+```
+
+As expected, we find that the less power the researchers have, the stronger the overestimation: The overall effect size distribution is more severely left-censored.
+
+## On Average, PRIADs with Late Stops Underestimate the True Effect Size
+
+In contrast, since the PRIAD that proceed to the final analysis are selected on being non-significant early on, they underestimate the true effect size:
+
+```{r }
+experiments_no_stops <- experiments_long %>% filter(Status != "Sig. At Interim") %>% filter(Method == "PRIAD")
+experiments_no_stops %>% ggplot(aes(x = factor(power), y = d)) +
+  geom_boxplot(outlier.shape = NA) + geom_point(data = experiments_no_stops %>% group_by(power) %>% summarise(d=mean(d))) + geom_hline(yintercept=.3, linetype="dashed", color='red') + xlab("Power of Design") + ylab("Observed Cohen's d")+ theme_light()+ theme(axis.text.x = element_text(size=7)) +ylim(-.5, 1.2)
+```
+
+Again, this result makes sense: The results at the final stage are moderately correlated with the results at the early stage. If the effect size was unexpectedly small at the early stages, it is more likely to be unexpectedly small at the final stage.
+
+## On Balance, PRIADs Overestimate the True Effect Size
+
+Finally, since the magnitude of the overestimation is more severe than the magnitude of the underestimation, taking the unweighted average of these studies will overestimate the true effect size:
+
+```{r }
+#| warning: false
+experiments_PRIADS <- experiments_long %>% filter(Method == "PRIAD")
+experiments_PRIADS %>% ggplot(aes(x = factor(power), y = d)) +
+   geom_boxplot(outlier.shape = NA) + geom_point(data = experiments_PRIADS %>% group_by(power) %>% summarise(d=mean(d))) + geom_hline(yintercept=.3, linetype="dashed", color='red') + xlab("Power of Design") + ylab("Observed Cohen's d")+ theme_light()+ theme(axis.text.x = element_text(size=7)) +ylim(-.5, 1.2)
+```
+
+This confirms the results of past research: A single PRIAD (or an unweighted average of PRIADs) will overestimate the true effect size.
+
+# Result 2: Meta-Analysis of PRIADs and Meta-Analysis of Fixed N Converge to the Same Value
+
+## When All Studies Are Reported, Meta-Analysis of PRIADs Converge to the True Value
+
+A meta-analysis of studies isn't a simple unweighted average: It is a weighted average, in which studies with larger standard errors are given less weight. In a PRIAD, "early stops" are obtained from smaller samples and thus have larger standard errors: They will be given less weight than the "late stops". As a consequence, the meta-analytical size computed on PRIADs will converge to the true value.
+
+As an example, consider a random-effect meta-analysis of 25 PRIADs with different levels of power (conducted with the \`metafor\` package).
+
+```{r, fig.height=5}
+set.seed(20230811)
+set.seed(20230813)
+
+random_sample_PRIADs <- experiments_long %>% filter(Method == "PRIAD") %>% sample_n(25) %>% mutate(Label = glue("PRIAD {n()-row_number()+1}"))
+par(cex=.8)
+es <- escalc("SMD", di=d, n1i=n, n2i=n, data=random_sample_PRIADs) %>% arrange(desc(Status), desc(d))
+res <- rma(yi, vi, data=es)
+forest(res,slab=Label, ilab=cbind(Status,n))
+segments(x0=.3,y0=-2.5,x1=.3,y1=26,col="red", lty=4)
+text(c(-2.1, -1.,-.58, 1.8),   res$k+2, c("Name", "Outcome", "N", "d [95% CI]"), cex=.8)
+par(cex=1)
+```
+
+This forest plot clearly shows that:
+
+-   PRIADs with early stops ("Sig. At Interim") have larger effect sizes, but are also given less weight (smaller squares).
+
+-   PRIADs with late stops ("Sig. At Final" and "Non Sig.") have larger effect sizes, so they are given more weight. As seen on the forest plot, the effect size converges to the true value of d = .3.
+
+## When Only Significant Studies Are Reported, Meta-Analysis of PRIADs and Fixed N Converge to the Same Effect Size
+
+However, this example is not representative of a typical meta-analysis: Indeed, it includes all studies (including the non-significant results, which are rarely published). What happens when there is a publication bias, and that the meta-analysis only includes studies which turned out to be significant?
+
+In this case, a meta-analysis of PRIADs will overestimate the true effect size... but it will overestimate by the same magnitude as a meta-analysis of Fixed N studies that are selected to be significant.
+
+To best showcase this result, we will focus on a random sample of 50 significant studies (25 PRIADs; 25 Fixed N) that were severely underpowered (e.g., had less than 50% power), as these studies will show a strong effect size inflation:
+
+```{r fig.height=10}
+set.seed(20230811)
+
+random_sample_PRIADs_sig <- experiments_long %>% filter(power < .5) %>% filter(Method == "PRIAD") %>% filter(sig==T) %>% sample_n(25) %>% mutate(Label = glue("PRIAD {n()-row_number()+1}"))
+random_sample_FixedN_sig <- experiments_long %>% filter(power < .5) %>% filter(Method == "fixed") %>% filter(sig==T) %>% sample_n(25) %>% mutate(Label = glue("Fixed N {n()-row_number()+1}"))
+experiments_meta <- rbind(random_sample_PRIADs_sig, random_sample_FixedN_sig)
+
+es <- escalc("SMD", di=d, n1i=n, n2i=n, data=experiments_meta) %>% arrange(desc(Method), Status, d)
+res <- rma(yi, vi, data=es)
+res_mod <- rma(yi, vi, data=es, mods = ~ Method)
+
+mlabfun <- function(text, x) {
+  list(bquote(paste(.(text))))
+}
+par(cex=.75)
+forest(res, 
+       rows=c(4:28, 32:56),
+       xlim=c(-1, 2.5),
+       slab=Label,
+       ilab=cbind(Status, n),
+       mlab=mlabfun("RE Model for All Studies", res),
+       ilab.xpos=c(-.55, -.25)
+)
+res.f <- rma(yi, vi, subset=(Method=="fixed"), data=es)
+res.p <- rma(yi, vi, subset=(Method=="PRIAD"), data=es)
+text(c(-.925, -.55, -.25, 2.375),   res$k+8, c("Name", "Outcome", "N", "d [95% CI]"), cex=.8)
+segments(x0=.3,y0=-3.5,x1=.3,y1=57,col="red", lty=4)
+### switch to bold italic font
+par(font=4)
+
+
+### add summary polygons for the three subgroups
+addpoly(res.p, row=2, mlab=mlabfun("RE Model for Fixed N", res.p))
+addpoly(res.f, row=30, mlab=mlabfun("RE Model for PRIAD", res.f))
+par(font=1, cex=1)
+```
+
+Here, both the Fixed N studies (d = .55) and the PRIAD (d = .50) overestimate the true effect size of d = .3: This is expected, given that we are conditioning on significant results obtained from under-powered studies. However, they overestimate it by the same magnitude.
+
+A random-effect meta-analysis including the type of experiment (PRIAD vs. Fixed N) as a moderator confirms the absence of a moderation effect:
+
+```{r}
+tidy(res_mod) %>% 
+  select(term, estimate, std.error, statistic, p.value) %>% 
+  mutate(term=case_when(term == "intercept"~ "Intercept", .default = "Method: PRIAD vs. Fixed N")) %>% 
+  rename(Estimate=estimate,`Std. Err.`=std.error, Statistic=statistic, `p-value`=p.value) %>% 
+  mutate_if(is.numeric, round, 3) %>% 
+  mutate(`p-value`=format.pval(`p-value`)) %>% 
+  as.data.frame()
+```
+
+# Conclusion
+
+We have replicated the conclusions of past research: While the effect sizes obtained from single PRIADs are inflated, this inflation doesn't affect the conclusions of meta-analyses. Indeed, a meta-analysis of all PRIADs converged to the true effect size; and a meta-analyses of only significant studies converged to the same effect size when computed from PRIADs vs. Fixed N designs.
