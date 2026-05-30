@@ -10,3 +10,17 @@ This repository contains the data and code required to reproduce the results of 
 * WebAppendix_SimulatedExperiments.csv: The output of this script.
 * WebAppendix_EffectSizesComparison.qmd: The Quarto document used to generate the Web Appendix.
 * WebAppendix.docx: The Web Appendix itself, edited for publication.
+
+## Citation
+
+To cite this work, please cite the published article (see [`CITATION.cff`](CITATION.cff) for machine-readable metadata):
+
+> André, Q., & Reinholtz, N. S. (2024). Pre-Registered Interim Analysis Designs (PRIADs): Increasing the Cost-Effectiveness of Hypothesis Testing. *Journal of Consumer Research*. https://doi.org/10.1093/jcr/ucae028
+
+Paper page: https://quentinandre.net/publications/priad/
+
+## License
+
+- Original **code** authored for this project (the PRIApp, reproduction and figure scripts) is released under the [MIT License](LICENSE).
+- Original **text and figures** are released under [CC-BY-4.0](LICENSE-CC-BY-4.0.txt).
+- The **reproduced JCR studies' data and code** in `JCR_Papers.zip` are the work of their respective authors and remain under their original licenses and terms.

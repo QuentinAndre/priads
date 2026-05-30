@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the published article below."
+title: "Pre-Registered Interim Analysis Designs (PRIADs): Increasing the Cost-Effectiveness of Hypothesis Testing"
+type: dataset
+authors:
+  - given-names: Quentin
+    family-names: André
+  - given-names: Nicholas S.
+    family-names: Reinholtz
+repository-code: "https://github.com/QuentinAndre/priads"
+url: "https://quentinandre.net/publications/priad/"
+license:
+  - MIT
+  - CC-BY-4.0
+preferred-citation:
+  type: article
+  title: "Pre-Registered Interim Analysis Designs (PRIADs): Increasing the Cost-Effectiveness of Hypothesis Testing"
+  authors:
+    - given-names: Quentin
+      family-names: André
+    - given-names: Nicholas S.
+      family-names: Reinholtz
+  journal: "Journal of Consumer Research"
+  year: 2024
+  doi: "10.1093/jcr/ucae028"
