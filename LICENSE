@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-NOTE: The MIT License above covers the original source code authored for this
-project (e.g., the PRIApp, the reproduction and figure scripts). The original
-text and figures are licensed separately under CC-BY-4.0 (see
-LICENSE-CC-BY-4.0.txt). The reproduced JCR studies' data and code bundled in
-JCR_Papers.zip are the work of their respective authors and remain under their
-original licenses and terms; they are NOT relicensed here.
